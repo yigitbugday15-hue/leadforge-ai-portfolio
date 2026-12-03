@@ -1,0 +1,96 @@
+{
+  "name": "New Lead to Google Sheets Row (Placeholder)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "lead-to-sheet",
+        "httpMethod": "POST"
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "company",
+              "value": "={{$json.body.company}}"
+            },
+            {
+              "name": "email",
+              "value": "={{$json.body.email}}"
+            },
+            {
+              "name": "need",
+              "value": "={{$json.body.need}}"
+            },
+            {
+              "name": "source",
+              "value": "={{$json.body.source || 'webform'}}"
+            },
+            {
+              "name": "created_at",
+              "value": "={{$now}}"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "YOUR_SHEET_ID",
+        "range": "Leads!A:E",
+        "options": {}
+      },
+      "id": "3",
+      "name": "Google Sheets (configure credentials)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        740,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets (configure credentials)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

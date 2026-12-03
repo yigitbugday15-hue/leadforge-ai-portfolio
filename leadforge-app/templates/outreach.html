@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Outreach Drafts - {{ lead.company }}</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+    header{padding:16px 20px;border-bottom:1px solid #334155}
+    .wrap{padding:16px 20px;max-width:900px}
+    .card{background:#111827;border:1px solid #334155;border-radius:8px;padding:12px;margin-bottom:12px}
+    a{color:#93c5fd}
+    pre{white-space:pre-wrap;background:#0b1220;padding:12px;border-radius:6px;border:1px solid #334155}
+    .muted{color:#94a3b8}
+  </style>
+</head>
+<body>
+<header><h1 style="margin:0">Outreach Drafts: {{ lead.company }}</h1></header>
+<div class="wrap">
+  <p class="muted">Need: {{ lead.need or "n/a" }} | Offer: {{ lead.offer or "n/a" }} | Stage: {{ lead.stage }}</p>
+  <p><a href="/">Back to dashboard</a></p>
+  {% for m in messages %}
+    <div class="card">
+      <div><strong>Subject:</strong> {{ m.subject }}</div>
+      <div class="muted">Status: {{ m.status }} | {{ m.created_at }}</div>
+      <pre>{{ m.body }}</pre>
+    </div>
+  {% else %}
+    <div class="card muted">No drafts yet. Generate from the dashboard.</div>
+  {% endfor %}
+</div>
+</body>
+</html>

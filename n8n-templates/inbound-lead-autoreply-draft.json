@@ -1,0 +1,85 @@
+{
+  "name": "Inbound Lead Auto-Reply Draft (Review First)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "lead-autoreply-draft",
+        "httpMethod": "POST"
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "company",
+              "value": "={{$json.body.company}}"
+            },
+            {
+              "name": "email",
+              "value": "={{$json.body.email}}"
+            },
+            {
+              "name": "need",
+              "value": "={{$json.body.need}}"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{json:{...$json, subject:`Thanks for reaching out - ${$json.company}`, draft:`Hi ${$json.company} team,\\n\\nThanks for reaching out. We received your inquiry about ${$json.need}. We will review it and get back to you shortly.\\n\\nBest,\\n[Your Name]`}}];"
+      },
+      "id": "3",
+      "name": "Create Draft (no send)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Create Draft (no send)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

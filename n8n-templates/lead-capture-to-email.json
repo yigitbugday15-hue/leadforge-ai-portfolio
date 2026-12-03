@@ -1,0 +1,88 @@
+{
+  "name": "Lead Capture to Email Notification",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "path": "lead-capture-email",
+        "httpMethod": "POST"
+      },
+      "id": "1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "company",
+              "value": "={{$json.body.company}}"
+            },
+            {
+              "name": "email",
+              "value": "={{$json.body.email}}"
+            },
+            {
+              "name": "need",
+              "value": "={{$json.body.need}}"
+            }
+          ]
+        }
+      },
+      "id": "2",
+      "name": "Normalize",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "team@example.com",
+        "subject": "=New lead: {{$json.company}}",
+        "text": "=Company: {{$json.company}}\nEmail: {{$json.email}}\nNeed: {{$json.need}}"
+      },
+      "id": "3",
+      "name": "Send Email (configure credentials)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        740,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize": {
+      "main": [
+        [
+          {
+            "node": "Send Email (configure credentials)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

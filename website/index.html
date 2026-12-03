@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadForge AI — Yerel Müşteri Adayı Sistemi | Kurulum Dahil</title>
+<meta name="description" content="Küçük işletmeler için yerel çalışan lead takip sistemi: kayıt, 0–100 puanlama, aşama takibi ve insan-onaylı e-posta taslakları. Veriler kendi bilgisayarınızda (SQLite). Uzaktan kurulum + 7 gün destek dahil.">
+<meta property="og:title" content="LeadForge AI — Yerel Müşteri Adayı Sistemi">
+<meta property="og:description" content="Aday kaydı, puanlama, takip taslakları. Verileriniz sizin bilgisayarınızda. Kurulum ve eğitim dahil.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a0e19">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e19'/%3E%3Cpath d='M10 22V9h2.6v10.6H21V22H10z' fill='%235b8cff'/%3E%3Ccircle cx='21.5' cy='11.5' r='2.4' fill='%2334d399'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ------- design tokens ------- */
+:root{
+  color-scheme:dark;
+  --bg:#0a0e19; --bg2:#0d1322; --surf:#111a2e; --surf2:#0f1626;
+  --line:rgba(148,163,184,.14); --line2:rgba(148,163,184,.22);
+  --ink:#e8edf6; --ink2:#aab6c9; --mut:#7d8aa0;
+  --acc:#5b8cff; --acc2:#3ee6a4; --warn:#f5c04e; --bad:#f2708a;
+  --rad:14px; --maxw:1120px;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 12px 40px rgba(2,6,17,.45);
+}
+@media (prefers-color-scheme:light){
+  :root{ --bg:#f7f9fd; --bg2:#eef2f9; --surf:#ffffff; --surf2:#f4f7fb;
+    --line:rgba(15,23,42,.10); --line2:rgba(15,23,42,.16);
+    --ink:#101828; --ink2:#3d4a5f; --mut:#5c6a80;
+    --acc:#3268e8; --acc2:#12a672; --shadow:0 10px 30px rgba(16,24,40,.08); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} *,*::before,*::after{animation-duration:.001s!important;transition-duration:.001s!important} }
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Manrope",system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(91,140,255,.28)}
+.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px}
+section{padding:76px 0}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.16;margin:0}
+h1{font-size:clamp(2.1rem,5.2vw,3.4rem);font-weight:800}
+h2{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:700}
+h3{font-size:1.06rem;font-weight:700}
+p{margin:0}
+a{color:inherit}
+.kicker{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:18px}
+.kicker::before{content:"";width:22px;height:1px;background:var(--acc)}
+.lead{color:var(--ink2);font-size:1.06rem;max-width:56ch}
+.dim{color:var(--mut);font-size:.92rem}
+.skip{position:absolute;left:-999px;top:10px;z-index:50;background:var(--acc);color:#fff;
+  padding:10px 16px;border-radius:10px;font-weight:700;text-decoration:none}
+.skip:focus{left:12px}
+
+/* ------- header ------- */
+.hd{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
+  background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+.hd .bar{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:1.02rem}
+.logo svg{width:26px;height:26px}
+.hd nav ul{display:flex;gap:26px;list-style:none;margin:0;padding:0}
+.hd nav a{font-size:.93rem;color:var(--ink2);text-decoration:none;font-weight:500}
+.hd nav a:hover,.hd nav a:focus-visible{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  border-radius:11px;padding:11px 18px;font-weight:700;font-size:.95rem;
+  text-decoration:none;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn.pri{background:var(--acc);color:#fff;box-shadow:0 6px 22px rgba(91,140,255,.35)}
+.btn.pri:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(91,140,255,.42)}
+.btn.sec{border-color:var(--line2);color:var(--ink)}
+.btn.sec:hover{border-color:var(--acc);color:var(--acc)}
+.btn[hidden]{display:none!important}
+
+/* ------- hero ------- */
+.hero{position:relative;padding:84px 0 64px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(rgba(148,163,184,.10) 1px,transparent 1px);
+  background-size:26px 26px;
+  mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 75%)}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:36px}}
+.tagline{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line2);
+  border-radius:999px;padding:6px 14px 6px 8px;font-size:.85rem;color:var(--ink2);margin-bottom:22px}
+.tagline b{color:var(--acc2);font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--acc2);box-shadow:0 0 0 4px rgba(62,230,164,.15)}
+.hero p.sub{color:var(--ink2);font-size:1.12rem;max-width:52ch;margin:20px 0 30px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:flex;gap:26px;flex-wrap:wrap;margin-top:40px}
+.fact b{display:block;font-size:1.25rem;font-weight:800;letter-spacing:-.02em}
+.fact span{font-size:.82rem;color:var(--mut)}
+
+/* ------- product mock (hand-built, demo labelled) ------- */
+.mock{background:var(--surf);border:1px solid var(--line2);border-radius:18px;
+  box-shadow:var(--shadow);overflow:hidden}
+.mock .bar{display:flex;gap:7px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line)}
+.mock .bar i{width:10px;height:10px;border-radius:50%;background:var(--line2)}
+.mock .bar .ttl{margin-left:8px;font-size:.76rem;color:var(--mut)}
+.demo-badge{margin-left:auto;font-size:.66rem;letter-spacing:.12em;color:var(--warn);
+  border:1px solid rgba(245,192,78,.4);border-radius:6px;padding:2px 7px;font-weight:700}
+.mock .bd{display:grid;grid-template-columns:118px 1fr;min-height:320px}
+.mock aside{border-right:1px solid var(--line);padding:12px 10px;display:flex;flex-direction:column;gap:4px;background:var(--surf2)}
+.mock aside i{height:8px;border-radius:4px;background:var(--line);display:block;margin:9px 4px}
+.mock aside i.on{background:linear-gradient(90deg,var(--acc),transparent)}
+.mock main{padding:14px 16px}
+.mrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);
+  border-radius:10px;margin-bottom:8px;background:var(--surf2)}
+.mrow .nm{font-size:.84rem;font-weight:600}
+.mrow .sd{font-size:.72rem;color:var(--mut)}
+.score{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:.78rem;font-weight:600;
+  border-radius:7px;padding:2px 8px}
+.s-hi{color:var(--acc2);background:rgba(62,230,164,.12)}
+.s-md{color:var(--warn);background:rgba(245,192,78,.12)}
+.spark{margin-top:10px;opacity:.9}
+@media(max-width:560px){.mock .bd{grid-template-columns:86px 1fr}}
+
+/* ------- sections ------- */
+.sep{border-top:1px solid var(--line)}
+.sec-head{margin-bottom:36px;max-width:640px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:var(--rad);padding:22px;
+  transition:border-color .2s, transform .2s}
+.card:hover{border-color:var(--line2);transform:translateY(-2px)}
+.card .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+  background:rgba(91,140,255,.10);border:1px solid rgba(91,140,255,.25);margin-bottom:14px}
+.card .ic svg{width:19px;height:19px;stroke:var(--acc)}
+.card p.dsc{color:var(--ink2);font-size:.93rem;margin-top:7px}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;counter-reset:st}
+.step{position:relative;background:var(--surf);border:1px solid var(--line);border-radius:var(--rad);
+  padding:22px 20px 20px;counter-increment:st}
+.step::before{content:counter(st,decimal-leading-zero);position:absolute;top:18px;right:18px;
+  font-family:"JetBrains Mono",monospace;font-size:.8rem;color:var(--mut)}
+.step h3{margin-bottom:6px}
+.step p{color:var(--ink2);font-size:.93rem}
+
+.plan{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:26px;
+  position:relative;display:flex;flex-direction:column;gap:6px}
+.plan.hl{border-color:rgba(91,140,255,.5);box-shadow:0 0 0 1px rgba(91,140,255,.25), var(--shadow)}
+.plan .tag{position:absolute;top:-11px;left:22px;background:var(--acc);color:#fff;font-size:.7rem;
+  font-weight:800;letter-spacing:.06em;border-radius:7px;padding:3px 10px;text-transform:uppercase}
+.plan h3{font-size:1.12rem}
+.pls{display:block;margin:16px 0}
+.lst{list-style:none;margin:14px 0 22px;padding:0;display:grid;gap:9px}
+.lst li{display:flex;gap:10px;align-items:flex-start;font-size:.93rem;color:var(--ink2)}
+.lst svg{width:16px;height:16px;stroke:var(--acc2);flex:0 0 auto;margin-top:3px}
+.plan .btn{margin-top:auto}
+.buy-note{font-size:.8rem;color:var(--mut);margin-top:12px}
+
+.paybox{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+@media(max-width:860px){.paybox{grid-template-columns:1fr}}
+.ibancard{background:var(--surf);border:1px dashed var(--line2);border-radius:16px;padding:24px}
+.ibanval{font-family:"JetBrains Mono",monospace;font-size:clamp(1rem,2.4vw,1.18rem);
+  letter-spacing:.05em;word-break:break-all;margin:10px 0 6px}
+.holder{font-size:.82rem;color:var(--mut)}
+.accitems{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.accitems details{border:1px solid var(--line);border-radius:12px;background:var(--surf);
+  padding:0 16px}
+.accitems summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:.96rem;list-style:none;
+  display:flex;justify-content:space-between;align-items:center}
+.accitems summary::-webkit-details-marker{display:none}
+.accitems summary::after{content:"+";color:var(--acc);font-size:1.2rem;font-weight:400}
+.accitems details[open] summary::after{content:"–"}
+.accitems .cnt{padding:0 0 14px;color:var(--ink2);font-size:.92rem}
+
+.final{display:grid;grid-template-columns:1fr auto;gap:26px;align-items:center;
+  background:linear-gradient(180deg,var(--surf),var(--surf2));
+  border:1px solid var(--line2);border-radius:20px;padding:34px}
+@media(max-width:700px){.final{grid-template-columns:1fr}}
+.ft{border-top:1px solid var(--line);padding:34px 0 46px;color:var(--mut);font-size:.86rem}
+.ft .cols{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.ft a{color:var(--ink2);text-decoration:none}
+.ft a:hover{color:var(--acc)}
+.hr-line{height:1px;background:var(--line);border:0;margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<a class="skip" href="#ana">İçeriğe geç</a>
+
+<header class="hd">
+  <div class="wrap bar">
+    <a class="logo" href="#" aria-label="LeadForge AI ana sayfa">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0a0e19" stroke="rgba(148,163,184,.3)"/><path d="M10 22V9h2.6v10.6H21V22H10z" fill="#5b8cff"/><circle cx="21.5" cy="11.5" r="2.4" fill="#3ee6a4"/></svg>
+      LeadForge&nbsp;AI
+    </a>
+    <nav aria-label="Ana menü">
+      <ul>
+        <li><a href="#oz">Özellikler</a></li>
+        <li><a href="#surec">Süreç</a></li>
+        <li><a href="#fiyat">Fiyatlar</a></li>
+        <li><a href="#sss">S.S.S.</a></li>
+      </ul>
+    </nav>
+    <a class="btn pri" href="#fiyat" style="padding:9px 16px">Paketi Al</a>
+  </div>
+</header>
+
+<main id="ana">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="tagline"><span class="dot" aria-hidden="true"></span> 2026 · Kurumsal olmayanlara kurumsal disiplin <b>yeni sürüm</b></span>
+        <h1>Adayları kayıt altına alın.<br>Takibi sisteme bırakın.</h1>
+        <p class="sub">LeadForge AI; excel karışıklığını ve «hangi müşteriye ne söylemiştim?» kaybını bitirir.
+        Kayıt, 0–100 puanlama, aşama takibi ve <strong>sizin onayınızdan geçen</strong> mesaj taslakları —
+        tamamen kendi bilgisayarınızda çalışır.</p>
+        <div class="cta">
+          <a class="btn pri" href="#fiyat">Fiyatları gör — 1.499 TL’den başlar</a>
+          <a class="btn sec" href="#surec">Nasıl kurulur?</a>
+        </div>
+        <div class="facts" role="list">
+          <div class="fact" role="listitem"><b class="mono">8</b><span>otomatik test (yeşil)</span></div>
+          <div class="fact" role="listitem"><b class="mono">7</b><span>n8n iş akışı şablonu</span></div>
+          <div class="fact" role="listitem"><b class="mono">≈45 dk</b><span>uzaktan kurulum</span></div>
+          <div class="fact" role="listitem"><b class="mono">100%</b><span>veri sizde (SQLite)</span></div>
+        </div>
+      </div>
+
+      <!-- hand-built product mock, demo data -->
+      <figure class="mock" aria-label="Ürün arayüzü örnek görünümü" style="margin:0">
+        <div class="bar"><i></i><i></i><i></i><span class="ttl mono">leadforge — local:8010</span><span class="demo-badge mono">ÖRNEK GÖRÜNÜM</span></div>
+        <div class="bd">
+          <aside aria-hidden="true"><i class="on" style="width:70%"></i><i style="width:54%"></i><i style="width:62%"></i><i style="width:44%"></i><i style="width:58%"></i><i style="width:36%"></i></aside>
+          <main>
+            <div class="mrow"><div><div class="nm">Demir Isıtma Ltd.</div><div class="sd">teklif aşaması · HVAC</div></div><span class="score s-hi">86</span></div>
+            <div class="mrow"><div><div class="nm">Ada Aile Diş Kliniği</div><div class="sd">yetkili görüşülecek · hasta hatırlatma</div></div><span class="score s-hi">74</span></div>
+            <div class="mrow"><div><div class="nm">Rüzgar Klima Servis</div><div class="sd">yeni kayıt · web formu</div></div><span class="score s-md">61</span></div>
+            <svg class="spark" viewBox="0 0 300 54" width="100%" height="54" aria-hidden="true">
+              <polyline points="0,44 34,40 68,41 102,32 136,34 170,24 204,26 238,15 272,17 300,9"
+                fill="none" stroke="#5b8cff" stroke-width="2"/>
+              <polyline points="0,44 34,40 68,41 102,32 136,34 170,24 204,26 238,15 272,17 300,9 300,54 0,54"
+                fill="rgba(91,140,255,.10)" stroke="none"/>
+            </svg>
+            <p class="dim" style="margin-top:6px">boru hattı özeti (demo veri)</p>
+          </main>
+        </div>
+      </figure>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <section id="oz" class="sep">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="kicker">Özellikler</span>
+        <h2>Dört parça, tek disiplin</h2>
+        <p class="lead" style="margin-top:12px">Karmaşık kurumsal CRM’lerin %90’ını kullanmazsınız. Bu dört fonksiyon,
+        takip edilemeyen adayların %90’ını kurtarır.</p>
+      </div>
+      <div class="cards">
+        <article class="card">
+          <div class="ic" aria-hidden="true"><svg fill="none" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 20v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1"/><circle cx="12" cy="8" r="3.4"/></svg></div>
+          <h3>Kayıt + Otomatik Puanlama</h3>
+          <p class="dsc">Her aday; ihtiyaç cümlesi, tahmini değer ve aşamaya göre 0–100 puan alır. En sıcak olana önce dokunursunuz.</p>
+        </article>
+        <article class="card">
+          <div class="ic" aria-hidden="true"><svg fill="none" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></div>
+          <h3>Onaylı Taslak Motoru</h3>
+          <p class="dsc">Aday başına göndermeye hazır e-posta <strong>taslağı</strong> üretilir. Sistem tek başına kimseye yazmaz; onay hep sizdedir.</p>
+        </article>
+        <article class="card">
+          <div class="ic" aria-hidden="true"><svg fill="none" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3.2"/></svg></div>
+          <h3>CSV Giriş / Çıkış</h3>
+          <p class="dsc">Mevcut excel listeniz tek tıkla içeri girer; çıkmak isterseniz tamamını CSV alır, başka araca taşırsınız. Kilitle yok.</p>
+        </article>
+        <article class="card">
+          <div class="ic" aria-hidden="true"><svg fill="none" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><path d="M17.5 14v7M14 17.5h7"/></svg></div>
+          <h3>n8n Köprüleri</h3>
+          <p class="dsc">7 hazır şablon: form→CRM, anlık e-posta bildirimi, Sheets/Slack kaydı, teklif-sonrası hatırlatıcı. n8n’iniz varsa tek tıkla açılır.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section id="surec" class="sep">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="kicker">Süreç</span>
+        <h2>Telefonla randevudan ilk listeye üç adım</h2>
+      </div>
+      <div class="steps">
+        <div class="step"><h3>10 dakikalık tanışma</h3><p>Ne sattığınızı ve adaylarınızın şu an nerede beklediğini dinliyorum. Bu görüşme ücretsiz; uygun değilse söylettiğim için dürüstüm.</p></div>
+        <div class="step"><h3>Uzaktan kurulum ≈45 dk</h3><p>Ekran paylaşımıyla paket kurulur, mevcut CSV listeniz aktarılır. Hiçbir veriniz internete çıkmaz.</p></div>
+        <div class="step"><h3>İlk liste + eğitim</h3><p>Birlikte ilk aday listenizi gerçek senaryoyla yönetiriz. 7 gün boyunca soru-cevap desteği dahildir.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="fiyat" class="sep">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="kicker">Fiyatlar</span>
+        <h2>Şeffaf, tek ödeme, gizli kolon yok</h2>
+        <p class="lead" style="margin-top:12px">Yerel teslimde havale/EFT ile ödersiniz; uluslararası kart ödemeleri için kanal B hazırdır.</p>
+      </div>
+      <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+        <article class="plan hl">
+          <span class="tag">En Çok Seçilen</span>
+          <h3>Başlangıç Kiti</h3>
+          <span class="pls"><b style="font-size:1.9rem;font-weight:800">1.499&nbsp;TL</b> <span class="dim">tek ödeme</span></span>
+          <ul class="lst">
+            <li><svg fill="none" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>LeadForge AI (tam sürüm, yerel)</li>
+            <li><svg fill="none" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>Uzaktan kurulum + 7 gün destek</li>
+            <li><svg fill="none" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>CSV aktarım eğitimi</li>
+          </ul>
+          <a class="btn pri" data-buy="kit" href="#odeme">Satın al — $49</a>
+          <p class="buy-note">Kartla alsın diyenler için: $49 international (aşağıda)</p>
+        </article>
+        <article class="plan">
+          <h3>n8n Otomasyon Paketi</h3>
+          <span class="pls"><b style="font-size:1.9rem;font-weight:800">499&nbsp;TL</b> <span class="dim">tek ödeme</span></span>
+          <ul class="lst">
+            <li><svg fill="none" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>7 üretim-hazır iş akışı (JSON)</li>
+            <li><svg fill="none" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>Doğrulayıcı + kurulum duman-testi dokümanı</li>
+          </ul>
+          <a class="btn sec" data-buy="pack" href="#odeme">Kart ile al — $19</a>
+          <p class="buy-note">International: $19</p>
+        </article>
+        <article class="plan">
+          <h3>Kurulum + Pilot Hizmet</h3>
+          <span class="pls"><b style="font-size:1.9rem;font-weight:800">7.900&nbsp;TL</b> <span class="dim">proje</span></span>
+          <ul class="lst">
+            <li><svg fill="none" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>Kit + n8n Pack dahil</li>
+            <li><svg fill="none" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>2 iş akışının işletmenize uyarlanması</li>
+            <li><svg fill="none" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 12.5l5 5 11-11"/></svg>1 saat canlı eğitim · 3 iş günü teslim</li>
+          </ul>
+          <a class="btn sec" data-buy="pilot" href="#odeme">Kart ile al — $299</a>
+          <p class="buy-note">International: $299</p>
+        </article>
+      </div>
+      <p class="dim" style="margin-top:18px">Gelir garantisi satmıyoruz; kimse satamaz. Kollandığı garanti edilebilenler:
+        çalışan ürün, kurulum, eğitim ve destek penceresi. Test çıktılarını ödemeden önce görebilirsiniz.</p>
+    </div>
+  </section>
+
+  <!-- PAYMENT -->
+  <section id="odeme" class="sep">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="kicker">Ödeme</span>
+        <h2>Havale/EFT — aracı yok, komisyon yok</h2>
+      </div>
+      <div class="paybox">
+        <div class="ibancard">
+          <h3 style="margin-bottom:4px">Banka hesabı (yalnızca para alımı için)</h3>
+          <p class="ibanval" data-iban>TR47 0001 0090 1074 2663 6050 01</p>
+          <p class="holder" data-holder>Açıklama alanına kod yazın: <span class="mono">KIT-01</span>, <span class="mono">PACK-01</span> ya da <span class="mono">PILOT-01</span></p>
+          <hr class="hr-line" style="margin:16px 0">
+          <p class="dim">Dekontu ulaştırınca makbuz/fatura düzenlenir ve teslim paketi (sha256 doğrulamalı) + kurulum randevusu ayrılır.
+          Kurulum başlamadan önceki taleplerde ücret tamamen iade edilir.</p>
+        </div>
+        <div>
+          <h3 style="margin-bottom:6px">Mini S.S.S.</h3>
+          <div class="accitems">
+            <details><summary>Kartla veya yurt dışından nasıl alırım?</summary><div class="cnt">$49 / $19 / $29 bantlarında uluslararası ödeme linki saniyeler içinde iletilir (Gumroad altyapısı, TRY bank hesabına öder). İsterseniz bu yolu tercih edin.</div></details>
+            <details><summary>Verilerim gerçekten bende kalıyor mu?</summary><div class="cnt">Evet. SQLite dosyası sizin diskinizde; buluta sürekli bağlantı yoktur. Dilimce açık internete yayınlamanız önerilmez.</div></details>
+            <details><summary>Sistem kendi başına e-posta atar mı?</summary><div class="cnt">Hayır. Ürettiği şey taslaktır; onay ve gönderim sizdedir. Bu bir spam aracı değildir.</div></details>
+            <details><summary>Neden şirket değil de kişiye havale?</summary><div class="cnt">Yerel mikro-ölçekli teslimde komisyonsuz yol en avantajlısıdır. Faturanızı düzenlemek bana aittir; kurumsal alım için teklif talep edin.</div></details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+  <section class="sep" style="padding-bottom:0">
+    <div class="wrap">
+      <div class="final">
+        <div>
+          <span class="kicker">Haftada 2 kurulum</span>
+          <h2 style="margin-bottom:10px">Takvimdeki yerinizi bugün açın</h2>
+          <p class="lead">Kapasite sınırlı: aynı haftaya en fazla iki kurulum alıyorum; bu bir pazarlama cümlesi değil,
+          uygulamada yapabildiğim tempo. Sıradaki slota en erken… önce konuşalım.</p>
+        </div>
+        <div class="cta" style="flex-direction:column;align-items:stretch">
+          <a class="btn pri" data-wa href="#" hidden>WhatsApp’tan yaz</a>
+          <a class="btn sec" data-tg href="#" hidden>Telegram’dan yaz</a>
+          <a class="btn sec" data-mail href="#" hidden>E-posta gönder</a>
+          <p class="dim" data-contact-fallback>Iletişim butonları yakında açılacak; bu süreçte
+          <a class="mono" style="color:var(--acc)" href="#fiyat">fiyat kartındaki yönergeleri</a> kullanabilirsiniz.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="ft">
+  <div class="wrap">
+    <div class="cols">
+      <p><strong style="color:var(--ink)">LeadForge AI</strong> — yerel müşteri adayı sistemi.<br>
+      FastAPI + SQLite · n8n entegrasyonlu · testleri her sürümde koşulur.</p>
+      <p>Sürüm: 0.1.1 · Sayfa: no-tracker, no-cookie<br>Barındırma: Hostinger (TR pazari) · Teslim: uzaktan, kayıtlı</p>
+    </div>
+    <hr class="hr-line" style="margin:20px 0">
+    <p>© <span data-year>2026</span> LeadForge AI. Bu sayfa bir ürün satışı içindir; gelir, kâr veya performans garantisi içermez.
+    Vergi ve makbuz yükümlülükleri mevzuata göre düzenlenir.</p>
+  </div>
+</footer>
+
+<script src="site-config.js?v=3"></script>
+<script>
+(function(){
+  var c=window.SITE_CONFIG||{};
+  var digits=String(c.whatsappNumber||"").replace(/\D+/g,"");
+  if(digits.length>=10){
+    var wa=document.querySelector("[data-wa]");
+    wa.hidden=false;
+    wa.href="https://wa.me/"+digits+"?text="+encodeURIComponent("Merhaba, LeadForge paketi hakkında bilgi almak istiyorum.");
+    var fb=document.querySelector("[data-contact-fallback]"); if(fb) fb.hidden=true;
+  }
+  var tg=String(c.telegramUsername||"").trim();
+  if(tg){
+    var t=document.querySelector("[data-tg]"); t.hidden=false;
+    t.href="https://t.me/"+tg.replace(/^@/,"");
+    var fb2=document.querySelector("[data-contact-fallback]"); if(fb2) fb2.hidden=true;
+  }
+  var ml=String(c.email||"").trim();
+  if(ml){
+    var m=document.querySelector("[data-mail]"); m.hidden=false;
+    m.href="mailto:"+ml+"?subject="+encodeURIComponent("LeadForge paketi");
+  }
+  var ib=document.querySelector("[data-iban]"); if(ib&&c.iban) ib.textContent=String(c.iban).trim();
+  var y=document.querySelector("[data-year]"); if(y) y.textContent=new Date().getFullYear();
+  // Hostinger Storefront V2 — client-side checkout (public CORS, no token in page).
+  document.querySelectorAll("[data-buy]").forEach(function(a){
+    a.addEventListener("click", async function(ev){
+      var sku=a.getAttribute("data-buy");
+      var v=c.store && c.store.variants && c.store.variants[sku];
+      if(!v) return; // graceful: anchor falls back to #odeme
+      ev.preventDefault();
+      var old=a.textContent; a.textContent="Yönlendiriliyor…"; a.setAttribute("aria-busy","true");
+      try{
+        var base=c.store.endpoint+c.store.channelId+"/checkout";
+        var origin=window.location.origin;
+        var res=await fetch(base,{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({items:[{variant_id:v,quantity:1}],
+            success_url:origin+"/tesekkurler/", cancel_url:origin+"/", locale:"tr"})});
+        if(!res.ok) throw new Error("HTTP "+res.status);
+        var data=await res.json();
+        if(!data.url) throw new Error("checkout URL yok");
+        window.location.assign(data.url);
+      }catch(err){
+        a.textContent=old; a.removeAttribute("aria-busy");
+        alert("Ödeme başlatılamadı ("+(err.message||err)+"). Lütfen aşağıdaki IBAN bilgilerini kullanın.");
+        document.getElementById("odeme").scrollIntoView({behavior:"smooth"});
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

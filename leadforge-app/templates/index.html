@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>LeadForge AI - Dashboard</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
+    header{padding:16px 20px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center}
+    h1{margin:0;font-size:20px}
+    .wrap{padding:16px 20px;max-width:1200px}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+    .card{background:#111827;border:1px solid #334155;border-radius:8px;padding:12px}
+    .card .label{color:#94a3b8;font-size:12px}
+    .card .val{font-size:22px;font-weight:700;margin-top:4px}
+    table{width:100%;border-collapse:collapse;background:#111827;border:1px solid #334155;border-radius:8px;overflow:hidden}
+    th,td{padding:10px 8px;border-bottom:1px solid #334155;text-align:left;vertical-align:top;font-size:13px}
+    th{color:#94a3b8;font-weight:600}
+    form.inline{display:inline}
+    input,select,textarea{background:#0b1220;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px}
+    button{background:#2563eb;color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer}
+    .muted{color:#94a3b8}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:900px){.grid2{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header><h1>LeadForge AI (Local)</h1><span class="muted">MVP - Review outputs before external use</span></header>
+<div class="wrap">
+  <div class="stats">
+    <div class="card"><div class="label">Total leads</div><div class="val">{{ stats.total }}</div></div>
+    <div class="card"><div class="label">Qualified</div><div class="val">{{ stats.qualified }}</div></div>
+    <div class="card"><div class="label">Proposal</div><div class="val">{{ stats.proposal }}</div></div>
+    <div class="card"><div class="label">Won</div><div class="val">{{ stats.won }}</div></div>
+    <div class="card"><div class="label">Pipeline (USD, est.)</div><div class="val">${{ "%.0f"|format(stats.pipeline_usd) }}</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin-top:0">Add Lead</h3>
+      <form method="post" action="/leads">
+        <div><label>Company *</label><br><input name="company" required style="width:100%"/></div>
+        <div><label>Website</label><br><input name="website" style="width:100%"/></div>
+        <div><label>Contact</label><br><input name="contact" style="width:100%"/></div>
+        <div><label>Channel (linkedin/email/referral)</label><br><input name="channel" style="width:100%"/></div>
+        <div><label>Need / pain</label><br><textarea name="need" rows="2" style="width:100%"></textarea></div>
+        <div><label>Offer</label><br><input name="offer" style="width:100%"/></div>
+        <div><label>Est. value (USD)</label><br><input name="est_value_usd" type="number" value="0" style="width:100%"/></div>
+        <div><label>Stage</label><br>
+          <select name="stage"><option>new</option><option>qualified</option><option>contacted</option><option>proposal</option><option>won</option><option>lost</option></select>
+        </div>
+        <div><label>Notes</label><br><textarea name="notes" rows="2" style="width:100%"></textarea></div>
+        <div style="margin-top:8px"><button type="submit">Save Lead</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">How to use (safe)</h3>
+      <ul class="muted">
+        <li>Use for internal tracking only.</li>
+        <li>Do not send outreach without your approval.</li>
+        <li>Generated drafts are templates; review for accuracy and compliance.</li>
+        <li>No external API calls. Data stored locally in SQLite.</li>
+      </ul>
+      <h3>Next actions</h3>
+      <ol class="muted">
+        <li>Add real prospects you found manually.</li>
+        <li>Generate draft outreach, review, then send yourself.</li>
+        <li>Record outcomes to improve scoring.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h2 style="margin-top:18px">Leads</h2>
+  <div class="card" style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <form method="get" action="/" style="display:flex;gap:8px;align-items:center;flex:1">
+      <input name="q" value="{{ q or '' }}" placeholder="Search company, need, offer, notes, stage..." style="flex:1;min-width:220px"/>
+      <button type="submit">Search</button>
+      {% if q %}<a href="/" style="color:#93c5fd">Clear</a>{% endif %}
+    </form>
+    <a href="/api/leads/export.csv" style="color:#93c5fd">Export CSV</a>
+    <form method="post" action="/leads/import" enctype="multipart/form-data" style="display:flex;gap:8px;align-items:center">
+      <input type="file" name="file" accept=".csv" required />
+      <button type="submit">Import CSV</button>
+    </form>
+  </div>
+  <table>
+    <thead><tr><th>ID</th><th>Company</th><th>Need</th><th>Offer</th><th>Stage</th><th>Score</th><th>Est. USD</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for l in leads %}
+      <tr>
+        <td>{{ l.id }}</td>
+        <td>{{ l.company }}<div class="muted">{{ l.website or "" }}</div></td>
+        <td>{{ (l.need or "")[:120] }}</td>
+        <td>{{ (l.offer or "")[:80] }}</td>
+        <td>
+          <form class="inline" method="post" action="/leads/{{ l.id }}/stage">
+            <select name="stage" onchange="this.form.submit()">
+              {% for s in ["new","qualified","contacted","proposal","won","lost"] %}
+                <option value="{{ s }}" {% if l.stage==s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </td>
+        <td>{{ l.score }}</td>
+        <td>${{ "%.0f"|format(l.est_value_usd or 0) }}</td>
+        <td>
+          <form class="inline" method="post" action="/leads/{{ l.id }}/outreach"><button type="submit">Draft outreach</button></form>
+          <a href="/leads/{{ l.id }}" style="color:#93c5fd;margin-left:8px">Detail</a> <a href="/leads/{{ l.id }}/outreach" style="color:#93c5fd;margin-left:8px">Drafts</a>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="muted">No leads yet. Add one above.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+</body>
+</html>

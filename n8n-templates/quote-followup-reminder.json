@@ -1,0 +1,79 @@
+{
+  "name": "Quote Follow-up Reminder (Placeholder Logic)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 24
+            }
+          ]
+        }
+      },
+      "id": "1",
+      "name": "Every 24h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Replace with DB/CRM query. Return items for quotes pending >48h.\nreturn [{json:{company:'Example Co',email:'owner@example.com',quote_age_hours:72}}];"
+      },
+      "id": "2",
+      "name": "Find Pending Quotes (replace)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "={{$json.email}}",
+        "subject": "=Checking in on your quote - {{$json.company}}",
+        "text": "Hi {{$json.company}} team,\\n\\nJust checking in on the quote we sent. Happy to answer any questions.\\n\\nBest,\\n[Your Name]"
+      },
+      "id": "3",
+      "name": "Draft/Send Reminder (configure)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        740,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every 24h": {
+      "main": [
+        [
+          {
+            "node": "Find Pending Quotes (replace)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Pending Quotes (replace)": {
+      "main": [
+        [
+          {
+            "node": "Draft/Send Reminder (configure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "name": "Daily Lead Summary (Placeholder)",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "1",
+      "name": "Every Day",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Replace with CRM/DB query. Example summary item.\nreturn [{json:{date:new Date().toISOString().slice(0,10),new_leads:0,qualified:0,followups_due:0}}];"
+      },
+      "id": "2",
+      "name": "Build Summary (replace)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "team@example.com",
+        "subject": "=Daily Lead Summary {{$json.date}}",
+        "text": "=New leads: {{$json.new_leads}}\nQualified: {{$json.qualified}}\nFollow-ups due: {{$json.followups_due}}"
+      },
+      "id": "3",
+      "name": "Email Summary (configure)",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2,
+      "position": [
+        740,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Every Day": {
+      "main": [
+        [
+          {
+            "node": "Build Summary (replace)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Summary (replace)": {
+      "main": [
+        [
+          {
+            "node": "Email Summary (configure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
